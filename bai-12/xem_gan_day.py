@@ -4,6 +4,20 @@
 from collections import deque
 
 
+def _validate_limit(limit):
+    """Kiểm tra giới hạn phải là số nguyên dương."""
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Giới hạn phải là số nguyên dương")
+
+
+def _normalize_product(product):
+    """Chuẩn hóa mã sản phẩm; trả về None nếu rỗng hoặc chỉ có khoảng trắng."""
+    if not isinstance(product, str):
+        return None
+    code = product.strip().upper()
+    return code if code else None
+
+
 class RecentlyViewed:
     """Giữ tối đa limit sản phẩm đã xem gần nhất, mới nhất trước; xem lại sản phẩm đã có thì đưa nó lên đầu."""
 
@@ -14,19 +28,33 @@ class RecentlyViewed:
 
     def view(self, product):
         """Ghi nhận khách vừa xem product (mã đã bỏ khoảng trắng hai đầu và đổi sang chữ in hoa)."""
-        raise NotImplementedError
+        code = _normalize_product(product)
+        if code is None:
+            return
+
+        # Duyệt tối đa N phần tử (O(N)) để xóa mã cũ nếu đã tồn tại, tránh trùng lặp.
+        if code in self._items:
+            self._items.remove(code)
+        # Thêm vào bên trái (O(1)); deque tự đẩy phần tử cũ nhất ở bên phải nếu vượt maxlen.
+        self._items.appendleft(code)
 
     def items(self):
         """List mã sản phẩm, mới nhất trước."""
-        raise NotImplementedError
+        # Trả về list mới (O(N)) để người dùng không sửa trực tiếp deque nội bộ.
+        return list(self._items)
 
     def set_limit(self, limit):
         """Đổi giới hạn; giới hạn nhỏ hơn thì chỉ giữ các sản phẩm mới nhất."""
-        raise NotImplementedError
+        _validate_limit(limit)
+
+        # maxlen của deque không sửa trực tiếp được nên tạo deque mới với maxlen mới (O(N)).
+        while len(self._items) > limit:
+            self._items.pop()                      # bỏ phần tử cũ nhất ở bên phải
+        self._items = deque(self._items, maxlen=limit)
 
     def clear(self):
         """Xóa toàn bộ lịch sử xem."""
-        raise NotImplementedError
+        self._items.clear()
 
 
 if __name__ == "__main__":
